@@ -12,6 +12,16 @@ const state = {
   deviceWidth: 'auto',    // 'auto' | 320 | 768 | 1024 | 1440
   webviewReady: false,
   suppressTracking: false, // when applying undo/redo, don't push to history
+  hoverMode: false,        // when true, applyStyle writes to :hover stylesheet
+  // Compound-style scratch state (per current selection)
+  fx: {
+    boxShadow: { x: 0, y: 0, blur: 0, spread: 0, color: '#00000040', inset: false },
+    textShadow: { x: 0, y: 0, blur: 0, color: '#000000' },
+    transform: { rotate: 0, sx: 1, sy: 1, tx: 0, ty: 0, kx: 0, ky: 0 },
+    filter: { blur: 0, bright: 1, contrast: 1, sat: 1, gray: 0, sepia: 0, hue: 0 },
+    backdrop: { blur: 0 },
+    gradient: { type: 'none', angle: 180, c1: '#ffffff', p1: 0, c2: '#000000', p2: 100, c3: '', p3: '' },
+  },
 };
 
 /* ── DOM refs ────────────────────────────────────────────────────────────────── */
@@ -97,12 +107,21 @@ function applyStyle(property, value) {
   if (!state.webviewReady || !state.selectedEl) return;
   const selector = state.selectedEl.selector;
 
+  // Hover-mode: write to :hover stylesheet, not inline. Tracked separately.
+  if (state.hoverMode) {
+    webview.send('apply-hover-style', { selector, property, value });
+    const hoverSel = selector + ':hover';
+    if (!state.changes[hoverSel]) state.changes[hoverSel] = {};
+    state.changes[hoverSel][property] = value;
+    updateChangeBadge();
+    return;
+  }
+
   // Capture previous value before mutating
   const prev = (state.changes[selector] && property in state.changes[selector])
     ? state.changes[selector][property]
     : (state.selectedEl.styles[property] ?? '');
 
-  // Record base value (original computed style) the first time we touch this prop
   recordBase(selector, property, state.selectedEl.styles[property] ?? '');
 
   webview.send('apply-style', { property, value });
@@ -531,13 +550,13 @@ function bindColorPair(swatchId, hexId, cssProp) {
 
   swatch.addEventListener('input', () => {
     hex.value = swatch.value;
-    applyStyle(cssProp, swatch.value);
+    if (cssProp) applyStyle(cssProp, swatch.value);
   });
   hex.addEventListener('change', () => {
     const val = hex.value.trim();
-    if (/^#[0-9a-f]{3,6}$/i.test(val)) {
+    if (/^#[0-9a-f]{3,8}$/i.test(val)) {
       swatch.value = val.substring(0, 7);
-      applyStyle(cssProp, val);
+      if (cssProp) applyStyle(cssProp, val);
     }
   });
 }
@@ -672,7 +691,7 @@ function generateCSS() {
     if (selector === 'innerHTML') continue;
     const decls = Object.entries(props)
       .filter(([k]) => k !== 'innerHTML')
-      .map(([k, v]) => `  ${cssProps[k] || k}: ${v};`);
+      .map(([k, v]) => `  ${cssProps[k] || camelToKebab(k)}: ${v};`);
     if (!decls.length) continue;
     lines.push(`${selector} {`);
     lines.push(...decls);
@@ -687,7 +706,294 @@ function showExportModal() {
   exportModal.style.display = 'flex';
 }
 
+/* ── Compound style builders ─────────────────────────────────────────────────── */
+function buildBoxShadow() {
+  const s = state.fx.boxShadow;
+  if (!s.x && !s.y && !s.blur && !s.spread) return 'none';
+  return `${s.inset ? 'inset ' : ''}${s.x}px ${s.y}px ${s.blur}px ${s.spread}px ${s.color}`;
+}
+
+function buildTextShadow() {
+  const s = state.fx.textShadow;
+  if (!s.x && !s.y && !s.blur) return 'none';
+  return `${s.x}px ${s.y}px ${s.blur}px ${s.color}`;
+}
+
+function buildTransform() {
+  const t = state.fx.transform;
+  const parts = [];
+  if (t.rotate) parts.push(`rotate(${t.rotate}deg)`);
+  if (t.sx !== 1 || t.sy !== 1) parts.push(`scale(${t.sx}, ${t.sy})`);
+  if (t.tx || t.ty) parts.push(`translate(${t.tx}px, ${t.ty}px)`);
+  if (t.kx || t.ky) parts.push(`skew(${t.kx}deg, ${t.ky}deg)`);
+  return parts.join(' ') || 'none';
+}
+
+function buildFilter() {
+  const f = state.fx.filter;
+  const parts = [];
+  if (f.blur)            parts.push(`blur(${f.blur}px)`);
+  if (f.bright !== 1)    parts.push(`brightness(${f.bright})`);
+  if (f.contrast !== 1)  parts.push(`contrast(${f.contrast})`);
+  if (f.sat !== 1)       parts.push(`saturate(${f.sat})`);
+  if (f.gray)            parts.push(`grayscale(${f.gray})`);
+  if (f.sepia)           parts.push(`sepia(${f.sepia})`);
+  if (f.hue)             parts.push(`hue-rotate(${f.hue}deg)`);
+  return parts.join(' ') || 'none';
+}
+
+function buildBackdrop() {
+  return state.fx.backdrop.blur ? `blur(${state.fx.backdrop.blur}px)` : 'none';
+}
+
+function buildGradient() {
+  const g = state.fx.gradient;
+  if (g.type === 'none') return '';
+  const stops = [`${g.c1} ${g.p1}%`, `${g.c2} ${g.p2}%`];
+  if (g.c3 && g.p3 !== '' && g.p3 !== null) stops.splice(1, 0, `${g.c3} ${g.p3}%`);
+  if (g.type === 'linear') return `linear-gradient(${g.angle}deg, ${stops.join(', ')})`;
+  return `radial-gradient(circle, ${stops.join(', ')})`;
+}
+
+/* ── Compound listeners (slider↔number pairs that update a state field) ──────── */
+function bindFxRange(rangeId, numId, path, build, cssProp, unit = '') {
+  const range = document.getElementById(rangeId);
+  const num = document.getElementById(numId);
+  const apply = () => {
+    setByPath(state.fx, path, parseFloat(num.value) || 0);
+    applyStyle(cssProp, build());
+  };
+  range.addEventListener('input', () => { num.value = range.value; apply(); });
+  num.addEventListener('change', () => { range.value = num.value; apply(); });
+}
+
+function bindFxColor(swatchId, hexId, path, build, cssProp) {
+  const swatch = document.getElementById(swatchId);
+  const hex = document.getElementById(hexId);
+  swatch.addEventListener('input', () => {
+    hex.value = swatch.value;
+    setByPath(state.fx, path, swatch.value);
+    applyStyle(cssProp, build());
+  });
+  hex.addEventListener('change', () => {
+    const v = hex.value.trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(v)) {
+      swatch.value = v.substring(0, 7);
+      setByPath(state.fx, path, v);
+      applyStyle(cssProp, build());
+    }
+  });
+}
+
+function setByPath(obj, path, val) {
+  const keys = path.split('.');
+  let o = obj;
+  for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]];
+  o[keys[keys.length - 1]] = val;
+}
+
+function setupFxListeners() {
+  // ── Box shadow ──────────────────────────────────────────────────────────────
+  bindFxRange('p-bs-x-r', 'p-bs-x', 'boxShadow.x', buildBoxShadow, 'boxShadow');
+  bindFxRange('p-bs-y-r', 'p-bs-y', 'boxShadow.y', buildBoxShadow, 'boxShadow');
+  bindFxRange('p-bs-blur-r', 'p-bs-blur', 'boxShadow.blur', buildBoxShadow, 'boxShadow');
+  bindFxRange('p-bs-spread-r', 'p-bs-spread', 'boxShadow.spread', buildBoxShadow, 'boxShadow');
+  bindFxColor('p-bs-color', 'p-bs-color-hex', 'boxShadow.color', buildBoxShadow, 'boxShadow');
+  document.getElementById('p-bs-inset').addEventListener('change', (e) => {
+    state.fx.boxShadow.inset = e.target.checked;
+    applyStyle('boxShadow', buildBoxShadow());
+  });
+  document.getElementById('p-bs-clear').addEventListener('click', () => {
+    state.fx.boxShadow = { x: 0, y: 0, blur: 0, spread: 0, color: '#00000040', inset: false };
+    applyStyle('boxShadow', 'none');
+    resetBoxShadowInputs();
+  });
+
+  // ── Text shadow ─────────────────────────────────────────────────────────────
+  bindFxRange('p-ts-x-r', 'p-ts-x', 'textShadow.x', buildTextShadow, 'textShadow');
+  bindFxRange('p-ts-y-r', 'p-ts-y', 'textShadow.y', buildTextShadow, 'textShadow');
+  bindFxRange('p-ts-blur-r', 'p-ts-blur', 'textShadow.blur', buildTextShadow, 'textShadow');
+  bindFxColor('p-ts-color', 'p-ts-color-hex', 'textShadow.color', buildTextShadow, 'textShadow');
+  document.getElementById('p-ts-clear').addEventListener('click', () => {
+    state.fx.textShadow = { x: 0, y: 0, blur: 0, color: '#000000' };
+    applyStyle('textShadow', 'none');
+  });
+
+  // ── Border (per-side) ───────────────────────────────────────────────────────
+  function applyBorder() {
+    const side = document.getElementById('p-border-side').value;            // '', 'Top', etc.
+    const w = document.getElementById('p-border-w').value || 0;
+    const st = document.getElementById('p-border-style').value;
+    const c = document.getElementById('p-border-color-hex').value;
+    const propBase = side === 'all' ? 'border' : `border${side}`;
+    applyStyle(propBase, `${w}px ${st} ${c}`);
+  }
+  ['p-border-w-r', 'p-border-w', 'p-border-style'].forEach(id =>
+    document.getElementById(id).addEventListener('input', applyBorder));
+  document.getElementById('p-border-w-r').addEventListener('input', () => {
+    document.getElementById('p-border-w').value = document.getElementById('p-border-w-r').value;
+  });
+  document.getElementById('p-border-w').addEventListener('input', () => {
+    document.getElementById('p-border-w-r').value = document.getElementById('p-border-w').value;
+  });
+  bindColorPair('p-border-color', 'p-border-color-hex', null);
+  document.getElementById('p-border-color').addEventListener('input', applyBorder);
+  document.getElementById('p-border-color-hex').addEventListener('change', applyBorder);
+
+  // ── Outline ─────────────────────────────────────────────────────────────────
+  function applyOutline() {
+    const w = document.getElementById('p-outline-w').value || 0;
+    const o = document.getElementById('p-outline-o').value || 0;
+    const c = document.getElementById('p-outline-color-hex').value;
+    applyStyle('outline', `${w}px solid ${c}`);
+    applyStyle('outlineOffset', `${o}px`);
+  }
+  ['p-outline-w-r', 'p-outline-w', 'p-outline-o-r', 'p-outline-o'].forEach(id =>
+    document.getElementById(id).addEventListener('input', applyOutline));
+  document.getElementById('p-outline-w-r').addEventListener('input', () => {
+    document.getElementById('p-outline-w').value = document.getElementById('p-outline-w-r').value;
+  });
+  document.getElementById('p-outline-o-r').addEventListener('input', () => {
+    document.getElementById('p-outline-o').value = document.getElementById('p-outline-o-r').value;
+  });
+  bindColorPair('p-outline-color', 'p-outline-color-hex', null);
+  document.getElementById('p-outline-color').addEventListener('input', applyOutline);
+  document.getElementById('p-outline-color-hex').addEventListener('change', applyOutline);
+
+  // ── Transform ───────────────────────────────────────────────────────────────
+  bindFxRange('p-tf-rotate-r', 'p-tf-rotate', 'transform.rotate', buildTransform, 'transform');
+  bindFxRange('p-tf-sx-r', 'p-tf-sx', 'transform.sx', buildTransform, 'transform');
+  bindFxRange('p-tf-sy-r', 'p-tf-sy', 'transform.sy', buildTransform, 'transform');
+  bindFxRange('p-tf-tx-r', 'p-tf-tx', 'transform.tx', buildTransform, 'transform');
+  bindFxRange('p-tf-ty-r', 'p-tf-ty', 'transform.ty', buildTransform, 'transform');
+  bindFxRange('p-tf-kx-r', 'p-tf-kx', 'transform.kx', buildTransform, 'transform');
+  bindFxRange('p-tf-ky-r', 'p-tf-ky', 'transform.ky', buildTransform, 'transform');
+  document.getElementById('p-tf-reset').addEventListener('click', () => {
+    state.fx.transform = { rotate: 0, sx: 1, sy: 1, tx: 0, ty: 0, kx: 0, ky: 0 };
+    applyStyle('transform', 'none');
+    resetTransformInputs();
+  });
+
+  // ── Filter ──────────────────────────────────────────────────────────────────
+  bindFxRange('p-fl-blur-r', 'p-fl-blur', 'filter.blur', buildFilter, 'filter');
+  bindFxRange('p-fl-bright-r', 'p-fl-bright', 'filter.bright', buildFilter, 'filter');
+  bindFxRange('p-fl-contrast-r', 'p-fl-contrast', 'filter.contrast', buildFilter, 'filter');
+  bindFxRange('p-fl-sat-r', 'p-fl-sat', 'filter.sat', buildFilter, 'filter');
+  bindFxRange('p-fl-gray-r', 'p-fl-gray', 'filter.gray', buildFilter, 'filter');
+  bindFxRange('p-fl-sepia-r', 'p-fl-sepia', 'filter.sepia', buildFilter, 'filter');
+  bindFxRange('p-fl-hue-r', 'p-fl-hue', 'filter.hue', buildFilter, 'filter');
+  bindFxRange('p-bdf-blur-r', 'p-bdf-blur', 'backdrop.blur', buildBackdrop, 'backdropFilter');
+  document.getElementById('p-fl-reset').addEventListener('click', () => {
+    state.fx.filter = { blur: 0, bright: 1, contrast: 1, sat: 1, gray: 0, sepia: 0, hue: 0 };
+    state.fx.backdrop = { blur: 0 };
+    applyStyle('filter', 'none');
+    applyStyle('backdropFilter', 'none');
+    resetFilterInputs();
+  });
+
+  // ── Gradient / background image ─────────────────────────────────────────────
+  function applyBgImage() {
+    const grad = buildGradient();
+    const url = document.getElementById('p-bg-url').value.trim();
+    const layers = [];
+    if (grad) layers.push(grad);
+    if (url) layers.push(`url("${url}")`);
+    applyStyle('backgroundImage', layers.length ? layers.join(', ') : 'none');
+
+    const size = document.getElementById('p-bg-size').value;
+    const pos  = document.getElementById('p-bg-pos').value;
+    const rep  = document.getElementById('p-bg-repeat').value;
+    if (size) applyStyle('backgroundSize', size);
+    if (pos)  applyStyle('backgroundPosition', pos);
+    if (rep)  applyStyle('backgroundRepeat', rep);
+  }
+  ['p-grad-type', 'p-grad-angle-r', 'p-grad-angle', 'p-grad-p1', 'p-grad-p2', 'p-grad-p3',
+   'p-bg-url', 'p-bg-size', 'p-bg-pos', 'p-bg-repeat'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => {
+      // Sync gradient state from inputs first
+      state.fx.gradient.type = document.getElementById('p-grad-type').value;
+      state.fx.gradient.angle = parseFloat(document.getElementById('p-grad-angle').value) || 0;
+      state.fx.gradient.p1 = parseFloat(document.getElementById('p-grad-p1').value) || 0;
+      state.fx.gradient.p2 = parseFloat(document.getElementById('p-grad-p2').value) || 0;
+      state.fx.gradient.p3 = document.getElementById('p-grad-p3').value;
+      applyBgImage();
+    });
+  });
+  ['p-grad-c1', 'p-grad-c2', 'p-grad-c3'].forEach((id, i) => {
+    document.getElementById(id).addEventListener('input', () => {
+      state.fx.gradient[`c${i+1}`] = document.getElementById(id).value;
+      applyBgImage();
+    });
+  });
+  document.getElementById('p-grad-c3-clear').addEventListener('click', () => {
+    state.fx.gradient.c3 = '';
+    state.fx.gradient.p3 = '';
+    document.getElementById('p-grad-p3').value = '';
+    applyBgImage();
+  });
+  document.getElementById('p-bg-clear-all').addEventListener('click', () => {
+    state.fx.gradient = { type: 'none', angle: 180, c1: '#ffffff', p1: 0, c2: '#000000', p2: 100, c3: '', p3: '' };
+    document.getElementById('p-bg-url').value = '';
+    document.getElementById('p-grad-type').value = 'none';
+    applyStyle('backgroundImage', 'none');
+  });
+
+  // ── Transition + Hover mode ─────────────────────────────────────────────────
+  function applyTransition() {
+    const prop = document.getElementById('p-tx-prop').value;
+    const dur  = document.getElementById('p-tx-dur').value || 0;
+    const ease = document.getElementById('p-tx-easing').value;
+    if (!prop) { applyStyle('transition', 'none'); return; }
+    applyStyle('transition', `${prop} ${dur}ms ${ease}`);
+  }
+  ['p-tx-prop', 'p-tx-dur-r', 'p-tx-dur', 'p-tx-easing'].forEach(id =>
+    document.getElementById(id).addEventListener('input', applyTransition));
+  document.getElementById('p-tx-dur-r').addEventListener('input', () => {
+    document.getElementById('p-tx-dur').value = document.getElementById('p-tx-dur-r').value;
+  });
+  document.getElementById('p-tx-dur').addEventListener('input', () => {
+    document.getElementById('p-tx-dur-r').value = document.getElementById('p-tx-dur').value;
+  });
+
+  document.getElementById('p-hover-mode').addEventListener('change', (e) => {
+    state.hoverMode = e.target.checked;
+    elTagChip.textContent = state.selectedEl
+      ? (state.hoverMode ? state.selectedEl.tagName + ':hover' : state.selectedEl.tagName)
+      : '';
+    setStatus(state.hoverMode ? '✦ Hover 편집 모드 — 변경이 :hover에 적용됩니다' : '준비');
+  });
+}
+
+function resetBoxShadowInputs() {
+  ['p-bs-x','p-bs-y','p-bs-blur','p-bs-spread'].forEach(id => document.getElementById(id).value = 0);
+  ['p-bs-x-r','p-bs-y-r','p-bs-blur-r','p-bs-spread-r'].forEach(id => document.getElementById(id).value = 0);
+  document.getElementById('p-bs-inset').checked = false;
+}
+
+function resetTransformInputs() {
+  document.getElementById('p-tf-rotate').value = 0; document.getElementById('p-tf-rotate-r').value = 0;
+  document.getElementById('p-tf-sx').value = 1; document.getElementById('p-tf-sx-r').value = 1;
+  document.getElementById('p-tf-sy').value = 1; document.getElementById('p-tf-sy-r').value = 1;
+  document.getElementById('p-tf-tx').value = 0; document.getElementById('p-tf-tx-r').value = 0;
+  document.getElementById('p-tf-ty').value = 0; document.getElementById('p-tf-ty-r').value = 0;
+  document.getElementById('p-tf-kx').value = 0; document.getElementById('p-tf-kx-r').value = 0;
+  document.getElementById('p-tf-ky').value = 0; document.getElementById('p-tf-ky-r').value = 0;
+}
+
+function resetFilterInputs() {
+  document.getElementById('p-fl-blur').value = 0; document.getElementById('p-fl-blur-r').value = 0;
+  document.getElementById('p-fl-bright').value = 1; document.getElementById('p-fl-bright-r').value = 1;
+  document.getElementById('p-fl-contrast').value = 1; document.getElementById('p-fl-contrast-r').value = 1;
+  document.getElementById('p-fl-sat').value = 1; document.getElementById('p-fl-sat-r').value = 1;
+  document.getElementById('p-fl-gray').value = 0; document.getElementById('p-fl-gray-r').value = 0;
+  document.getElementById('p-fl-sepia').value = 0; document.getElementById('p-fl-sepia-r').value = 0;
+  document.getElementById('p-fl-hue').value = 0; document.getElementById('p-fl-hue-r').value = 0;
+  document.getElementById('p-bdf-blur').value = 0; document.getElementById('p-bdf-blur-r').value = 0;
+}
+
 /* ── Init ────────────────────────────────────────────────────────────────────── */
 setupListeners();
+setupFxListeners();
 setDeviceWidth('auto');
 setStatus('파일을 열어주세요');

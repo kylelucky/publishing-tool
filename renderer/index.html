@@ -407,6 +407,350 @@
           </div>
         </div>
 
+        <!-- 그림자 -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-shadow">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            그림자
+          </div>
+          <div class="prop-section-body collapsed" id="sec-shadow">
+            <div class="prop-subhead">박스 그림자</div>
+            <div class="prop-row"><label>X 오프셋</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-bs-x-r" min="-50" max="50" step="1" class="prop-range" value="0">
+                <input type="number" id="p-bs-x" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>Y 오프셋</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-bs-y-r" min="-50" max="50" step="1" class="prop-range" value="0">
+                <input type="number" id="p-bs-y" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>흐림</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-bs-blur-r" min="0" max="100" step="1" class="prop-range" value="0">
+                <input type="number" id="p-bs-blur" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>확산</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-bs-spread-r" min="-50" max="50" step="1" class="prop-range" value="0">
+                <input type="number" id="p-bs-spread" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>색상</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-bs-color" class="color-swatch" value="#000000">
+                <input type="text" id="p-bs-color-hex" class="hex-input" value="#00000040">
+              </div></div>
+            <div class="prop-row"><label>&nbsp;</label>
+              <label class="checkbox-ctrl"><input type="checkbox" id="p-bs-inset"><span>inset (내부)</span></label>
+            </div>
+            <button class="ghost-btn small-btn" id="p-bs-clear">박스 그림자 제거</button>
+
+            <div class="prop-subhead" style="margin-top:12px">텍스트 그림자</div>
+            <div class="prop-row"><label>X</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-ts-x-r" min="-20" max="20" step="1" class="prop-range" value="0">
+                <input type="number" id="p-ts-x" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>Y</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-ts-y-r" min="-20" max="20" step="1" class="prop-range" value="0">
+                <input type="number" id="p-ts-y" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>흐림</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-ts-blur-r" min="0" max="40" step="1" class="prop-range" value="0">
+                <input type="number" id="p-ts-blur" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>색상</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-ts-color" class="color-swatch" value="#000000">
+                <input type="text" id="p-ts-color-hex" class="hex-input" value="#000000">
+              </div></div>
+            <button class="ghost-btn small-btn" id="p-ts-clear">텍스트 그림자 제거</button>
+          </div>
+        </div>
+
+        <!-- 테두리 -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-border">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            테두리
+          </div>
+          <div class="prop-section-body collapsed" id="sec-border">
+            <div class="prop-row"><label>면 선택</label>
+              <select id="p-border-side" class="prop-select">
+                <option value="all">모든 면 (border)</option>
+                <option value="Top">상단 (top)</option>
+                <option value="Right">우측 (right)</option>
+                <option value="Bottom">하단 (bottom)</option>
+                <option value="Left">좌측 (left)</option>
+              </select>
+            </div>
+            <div class="prop-row"><label>두께</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-border-w-r" min="0" max="20" step="1" class="prop-range" value="0">
+                <input type="number" id="p-border-w" class="num-input" value="0" min="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>스타일</label>
+              <select id="p-border-style" class="prop-select">
+                <option value="solid">solid</option>
+                <option value="dashed">dashed</option>
+                <option value="dotted">dotted</option>
+                <option value="double">double</option>
+                <option value="groove">groove</option>
+                <option value="ridge">ridge</option>
+                <option value="none">none</option>
+              </select>
+            </div>
+            <div class="prop-row"><label>색상</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-border-color" class="color-swatch" value="#000000">
+                <input type="text" id="p-border-color-hex" class="hex-input" value="#000000">
+              </div></div>
+
+            <div class="prop-subhead" style="margin-top:12px">아웃라인</div>
+            <div class="prop-row"><label>두께</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-outline-w-r" min="0" max="20" step="1" class="prop-range" value="0">
+                <input type="number" id="p-outline-w" class="num-input" value="0" min="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>오프셋</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-outline-o-r" min="-20" max="20" step="1" class="prop-range" value="0">
+                <input type="number" id="p-outline-o" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>색상</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-outline-color" class="color-swatch" value="#000000">
+                <input type="text" id="p-outline-color-hex" class="hex-input" value="#000000">
+              </div></div>
+          </div>
+        </div>
+
+        <!-- 변형 -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-transform">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            변형 (Transform)
+          </div>
+          <div class="prop-section-body collapsed" id="sec-transform">
+            <div class="prop-row"><label>회전</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tf-rotate-r" min="-360" max="360" step="1" class="prop-range" value="0">
+                <input type="number" id="p-tf-rotate" class="num-input" value="0"><span class="unit">deg</span>
+              </div></div>
+            <div class="prop-row"><label>크기 X</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tf-sx-r" min="0" max="3" step="0.05" class="prop-range" value="1">
+                <input type="number" id="p-tf-sx" class="num-input" value="1" step="0.05">
+              </div></div>
+            <div class="prop-row"><label>크기 Y</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tf-sy-r" min="0" max="3" step="0.05" class="prop-range" value="1">
+                <input type="number" id="p-tf-sy" class="num-input" value="1" step="0.05">
+              </div></div>
+            <div class="prop-row"><label>이동 X</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tf-tx-r" min="-200" max="200" step="1" class="prop-range" value="0">
+                <input type="number" id="p-tf-tx" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>이동 Y</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tf-ty-r" min="-200" max="200" step="1" class="prop-range" value="0">
+                <input type="number" id="p-tf-ty" class="num-input" value="0"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>기울이기 X</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tf-kx-r" min="-45" max="45" step="1" class="prop-range" value="0">
+                <input type="number" id="p-tf-kx" class="num-input" value="0"><span class="unit">deg</span>
+              </div></div>
+            <div class="prop-row"><label>기울이기 Y</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tf-ky-r" min="-45" max="45" step="1" class="prop-range" value="0">
+                <input type="number" id="p-tf-ky" class="num-input" value="0"><span class="unit">deg</span>
+              </div></div>
+            <button class="ghost-btn small-btn" id="p-tf-reset">변형 초기화</button>
+          </div>
+        </div>
+
+        <!-- 필터 -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-filter">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            필터
+          </div>
+          <div class="prop-section-body collapsed" id="sec-filter">
+            <div class="prop-row"><label>흐림</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-fl-blur-r" min="0" max="30" step="0.5" class="prop-range" value="0">
+                <input type="number" id="p-fl-blur" class="num-input" value="0" step="0.5"><span class="unit">px</span>
+              </div></div>
+            <div class="prop-row"><label>밝기</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-fl-bright-r" min="0" max="3" step="0.05" class="prop-range" value="1">
+                <input type="number" id="p-fl-bright" class="num-input" value="1" step="0.05">
+              </div></div>
+            <div class="prop-row"><label>대비</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-fl-contrast-r" min="0" max="3" step="0.05" class="prop-range" value="1">
+                <input type="number" id="p-fl-contrast" class="num-input" value="1" step="0.05">
+              </div></div>
+            <div class="prop-row"><label>채도</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-fl-sat-r" min="0" max="3" step="0.05" class="prop-range" value="1">
+                <input type="number" id="p-fl-sat" class="num-input" value="1" step="0.05">
+              </div></div>
+            <div class="prop-row"><label>흑백</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-fl-gray-r" min="0" max="1" step="0.01" class="prop-range" value="0">
+                <input type="number" id="p-fl-gray" class="num-input" value="0" step="0.01">
+              </div></div>
+            <div class="prop-row"><label>세피아</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-fl-sepia-r" min="0" max="1" step="0.01" class="prop-range" value="0">
+                <input type="number" id="p-fl-sepia" class="num-input" value="0" step="0.01">
+              </div></div>
+            <div class="prop-row"><label>색조 회전</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-fl-hue-r" min="0" max="360" step="1" class="prop-range" value="0">
+                <input type="number" id="p-fl-hue" class="num-input" value="0"><span class="unit">deg</span>
+              </div></div>
+            <div class="prop-subhead" style="margin-top:12px">배경 흐림 (글래스모피즘)</div>
+            <div class="prop-row"><label>backdrop blur</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-bdf-blur-r" min="0" max="30" step="0.5" class="prop-range" value="0">
+                <input type="number" id="p-bdf-blur" class="num-input" value="0" step="0.5"><span class="unit">px</span>
+              </div></div>
+            <button class="ghost-btn small-btn" id="p-fl-reset">필터 초기화</button>
+          </div>
+        </div>
+
+        <!-- 그라디언트 / 배경 이미지 -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-bg-adv">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            그라디언트 / 배경 이미지
+          </div>
+          <div class="prop-section-body collapsed" id="sec-bg-adv">
+            <div class="prop-subhead">그라디언트</div>
+            <div class="prop-row"><label>타입</label>
+              <select id="p-grad-type" class="prop-select">
+                <option value="none">사용 안 함</option>
+                <option value="linear">linear-gradient</option>
+                <option value="radial">radial-gradient</option>
+              </select>
+            </div>
+            <div class="prop-row"><label>각도</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-grad-angle-r" min="0" max="360" step="1" class="prop-range" value="180">
+                <input type="number" id="p-grad-angle" class="num-input" value="180"><span class="unit">deg</span>
+              </div></div>
+            <div class="prop-row"><label>색 1</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-grad-c1" class="color-swatch" value="#ffffff">
+                <input type="number" id="p-grad-p1" class="num-input" value="0" min="0" max="100"><span class="unit">%</span>
+              </div></div>
+            <div class="prop-row"><label>색 2</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-grad-c2" class="color-swatch" value="#000000">
+                <input type="number" id="p-grad-p2" class="num-input" value="100" min="0" max="100"><span class="unit">%</span>
+              </div></div>
+            <div class="prop-row"><label>색 3</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-grad-c3" class="color-swatch" value="#000000">
+                <input type="number" id="p-grad-p3" class="num-input" placeholder="off" min="0" max="100"><span class="unit">%</span>
+                <button class="clear-color-btn" id="p-grad-c3-clear" title="3번째 stop 제거">✕</button>
+              </div></div>
+
+            <div class="prop-subhead" style="margin-top:12px">배경 이미지</div>
+            <div class="prop-row"><label>URL</label>
+              <input type="text" id="p-bg-url" class="prop-text-input" placeholder="https:// 또는 ./image.png">
+            </div>
+            <div class="prop-row"><label>크기</label>
+              <select id="p-bg-size" class="prop-select">
+                <option value="">— 유지 —</option>
+                <option value="cover">cover</option>
+                <option value="contain">contain</option>
+                <option value="auto">auto</option>
+                <option value="100% 100%">100% 100%</option>
+              </select>
+            </div>
+            <div class="prop-row"><label>위치</label>
+              <select id="p-bg-pos" class="prop-select">
+                <option value="">— 유지 —</option>
+                <option value="center">center</option>
+                <option value="top">top</option>
+                <option value="bottom">bottom</option>
+                <option value="left">left</option>
+                <option value="right">right</option>
+                <option value="top left">top left</option>
+                <option value="top right">top right</option>
+                <option value="bottom left">bottom left</option>
+                <option value="bottom right">bottom right</option>
+              </select>
+            </div>
+            <div class="prop-row"><label>반복</label>
+              <select id="p-bg-repeat" class="prop-select">
+                <option value="">— 유지 —</option>
+                <option value="no-repeat">no-repeat</option>
+                <option value="repeat">repeat</option>
+                <option value="repeat-x">repeat-x</option>
+                <option value="repeat-y">repeat-y</option>
+                <option value="space">space</option>
+                <option value="round">round</option>
+              </select>
+            </div>
+            <button class="ghost-btn small-btn" id="p-bg-clear-all">배경 이미지/그라디언트 제거</button>
+          </div>
+        </div>
+
+        <!-- 인터랙션 (transition + hover) -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-tx">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            인터랙션
+          </div>
+          <div class="prop-section-body collapsed" id="sec-tx">
+            <div class="prop-subhead">트랜지션</div>
+            <div class="prop-row"><label>속성</label>
+              <select id="p-tx-prop" class="prop-select">
+                <option value="">— 사용 안 함 —</option>
+                <option value="all">all</option>
+                <option value="transform">transform</option>
+                <option value="opacity">opacity</option>
+                <option value="background-color">background-color</option>
+                <option value="color">color</option>
+                <option value="box-shadow">box-shadow</option>
+                <option value="border-color">border-color</option>
+                <option value="filter">filter</option>
+              </select>
+            </div>
+            <div class="prop-row"><label>시간</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-tx-dur-r" min="0" max="2000" step="50" class="prop-range" value="200">
+                <input type="number" id="p-tx-dur" class="num-input" value="200" step="50"><span class="unit">ms</span>
+              </div></div>
+            <div class="prop-row"><label>이징</label>
+              <select id="p-tx-easing" class="prop-select">
+                <option value="ease">ease</option>
+                <option value="ease-in">ease-in</option>
+                <option value="ease-out">ease-out</option>
+                <option value="ease-in-out">ease-in-out</option>
+                <option value="linear">linear</option>
+                <option value="cubic-bezier(0.16, 1, 0.3, 1)">expo-out</option>
+                <option value="cubic-bezier(0.34, 1.56, 0.64, 1)">back-out</option>
+              </select>
+            </div>
+
+            <div class="prop-subhead" style="margin-top:12px">Hover 미리보기</div>
+            <label class="checkbox-ctrl">
+              <input type="checkbox" id="p-hover-mode">
+              <span>Hover 편집 모드</span>
+            </label>
+            <p class="hint-text">켜면 모든 변경이 <code>:hover</code>로 적용됩니다. 미리보기에서 마우스를 올리면 효과 확인.</p>
+          </div>
+        </div>
+
         <!-- HTML -->
         <div class="prop-section collapsible-section">
           <div class="prop-section-title toggle-trigger" data-target="sec-html">

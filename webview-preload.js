@@ -107,6 +107,46 @@ function injectInspector() {
     positionOverlay(selectOverlay, selectLabel, selectedEl);
   });
 
+  // ── Hover-state style injection ─────────────────────────────────────────────
+  // Maintains a single <style id="__publisher-hover"> element with one rule per
+  // (selector, pseudo) pair. Properties accumulate as the user edits.
+  const hoverState = new Map(); // key: `${selector}::hover` → { prop: value, ... }
+  let hoverSheet = null;
+
+  function ensureHoverSheet() {
+    if (hoverSheet) return hoverSheet;
+    hoverSheet = document.createElement('style');
+    hoverSheet.id = '__publisher-hover';
+    document.head.appendChild(hoverSheet);
+    return hoverSheet;
+  }
+
+  function rebuildHoverSheet() {
+    const sheet = ensureHoverSheet();
+    const rules = [];
+    for (const [key, props] of hoverState.entries()) {
+      const decls = Object.entries(props)
+        .map(([k, v]) => `  ${camelToKebab(k)}: ${v} !important;`)
+        .join('\n');
+      rules.push(`${key.replace('::hover', ':hover')} {\n${decls}\n}`);
+    }
+    sheet.textContent = rules.join('\n\n');
+  }
+
+  function camelToKebab(s) { return s.replace(/[A-Z]/g, c => '-' + c.toLowerCase()); }
+
+  ipcRenderer.on('apply-hover-style', (_e, { selector, property, value }) => {
+    const key = `${selector}::hover`;
+    if (!hoverState.has(key)) hoverState.set(key, {});
+    hoverState.get(key)[property] = value;
+    rebuildHoverSheet();
+  });
+
+  ipcRenderer.on('clear-hover-style', (_e, { selector }) => {
+    hoverState.delete(`${selector}::hover`);
+    rebuildHoverSheet();
+  });
+
   ipcRenderer.on('request-element-data', () => {
     if (selectedEl) ipcRenderer.sendToHost('element-selected', buildElementData(selectedEl));
   });

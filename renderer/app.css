@@ -795,6 +795,57 @@ webview {
 }
 .apply-btn:hover { background: var(--blue); color: #fff; }
 
+/* ── Sub-headers / checkbox / small buttons / hint ───────────────────────────── */
+.prop-subhead {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  padding: 4px 0 2px;
+  border-bottom: 1px dashed var(--border-subtle);
+  margin-bottom: 4px;
+}
+
+.checkbox-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-1);
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+}
+.checkbox-ctrl input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.small-btn {
+  width: 100%;
+  padding: 4px 8px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.hint-text {
+  font-size: 10px;
+  color: var(--text-3);
+  line-height: 1.5;
+  padding: 4px 0;
+}
+.hint-text code {
+  background: var(--bg-2);
+  padding: 1px 4px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--blue);
+}
+
 /* ── Status bar ──────────────────────────────────────────────────────────────── */
 .status-bar {
   height: var(--status-h);
