@@ -1,0 +1,13 @@
+{
+  "name": "publishing-tool",
+  "version": "1.0.0",
+  "description": "Visual design editor for web publishers",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --enable-logging"
+  },
+  "devDependencies": {
+    "electron": "^29.0.0"
+  }
+}

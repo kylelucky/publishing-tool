@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+  <title>Publishing Tool</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+  <!-- ── Toolbar ──────────────────────────────────────────────────────────── -->
+  <header class="toolbar">
+    <div class="toolbar-brand">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <rect x="2" y="2" width="7" height="7" rx="1.5" fill="#388bfd"/>
+        <rect x="11" y="2" width="7" height="7" rx="1.5" fill="#3fb950"/>
+        <rect x="2" y="11" width="7" height="7" rx="1.5" fill="#e3b341"/>
+        <rect x="11" y="11" width="7" height="7" rx="1.5" fill="#f85149" opacity="0.8"/>
+      </svg>
+      <span class="brand-name">Publishing Tool</span>
+    </div>
+
+    <div class="toolbar-actions">
+      <button class="tb-btn" id="btn-open-file">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M1 3.5A1.5 1.5 0 012.5 2h2.764c.958 0 1.76.56 2.311 1.184C7.985 3.648 8.48 4 9 4h4.5A1.5 1.5 0 0115 5.5v7a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z"/>
+        </svg>
+        파일 열기
+      </button>
+      <button class="tb-btn" id="btn-open-folder">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M9.828 3h3.982a2 2 0 011.992 2.181l-.637 7A2 2 0 0113.174 14H2.825a2 2 0 01-1.991-1.819l-.637-7a1.99 1.99 0 01.342-1.31L.5 3a2 2 0 012-2h3.672a2 2 0 011.414.586l.828.828A2 2 0 009.828 3z"/>
+        </svg>
+        폴더 열기
+      </button>
+      <div class="tb-separator"></div>
+      <button class="tb-btn icon-only" id="btn-undo" disabled title="실행 취소 (Ctrl+Z)">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 3a5 5 0 014.546 2.914.5.5 0 11-.908.417A4 4 0 108 12a.5.5 0 010 1 5 5 0 010-10z"/>
+          <path d="M8 3l-3 3 3 3V3z"/>
+        </svg>
+      </button>
+      <button class="tb-btn icon-only" id="btn-redo" disabled title="다시 실행 (Ctrl+Y)">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 3a5 5 0 00-4.546 2.914.5.5 0 10.908.417A4 4 0 118 12a.5.5 0 100 1 5 5 0 100-10z"/>
+          <path d="M8 3l3 3-3 3V3z"/>
+        </svg>
+      </button>
+      <div class="tb-separator"></div>
+      <button class="tb-btn icon-only" id="btn-devtools" title="미리보기 DevTools 열기">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M14.778.085A.5.5 0 0115 .5V8a.5.5 0 01-.314.464L13 9.110V12.5a.5.5 0 01-.247.43l-4.5 2.5a.5.5 0 01-.506 0l-4.5-2.5A.5.5 0 013 12.5V9.110L1.314 8.464A.5.5 0 011 8V.5a.5.5 0 01.39-.488L8.39.012a.5.5 0 01.22 0l6.168 1.073z"/>
+        </svg>
+      </button>
+      <button class="tb-btn" id="btn-save-source" disabled title="원본 CSS 파일에 변경사항 저장">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M2 1a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V4.5L11.5 1H2zm9 1v3a1 1 0 001 1h3v8H2V2h9zm-7 6h8v6H4V8z"/>
+        </svg>
+        원본 저장
+      </button>
+      <button class="tb-btn tb-btn-accent" id="btn-export-css" disabled>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M.5 9.9a.5.5 0 01.5.5v2.5a1 1 0 001 1h12a1 1 0 001-1v-2.5a.5.5 0 011 0v2.5a2 2 0 01-2 2H2a2 2 0 01-2-2v-2.5a.5.5 0 01.5-.5z"/>
+          <path d="M7.646 11.854a.5.5 0 00.708 0l3-3a.5.5 0 00-.708-.708L8.5 10.293V1.5a.5.5 0 00-1 0v8.793L5.354 8.146a.5.5 0 10-.708.708l3 3z"/>
+        </svg>
+        CSS 내보내기
+      </button>
+    </div>
+
+    <div class="toolbar-right">
+      <span class="file-path-display" id="current-file-path">파일을 열어주세요</span>
+      <div class="change-badge" id="change-badge" style="display:none">
+        <span id="change-count">0</span> 변경
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main layout ──────────────────────────────────────────────────────── -->
+  <div class="main-layout">
+
+    <!-- File panel -->
+    <aside class="panel panel-files">
+      <div class="panel-header">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M9.828 3h3.982a2 2 0 011.992 2.181l-.637 7A2 2 0 0113.174 14H2.825a2 2 0 01-1.991-1.819l-.637-7a1.99 1.99 0 01.342-1.31L.5 3a2 2 0 012-2h3.672a2 2 0 011.414.586l.828.828A2 2 0 009.828 3z"/>
+        </svg>
+        파일
+      </div>
+      <div class="panel-body" id="file-tree">
+        <div class="empty-hint">
+          <p>파일이나 폴더를<br>열어주세요</p>
+          <button class="ghost-btn" id="btn-open-file-2">파일 열기</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Preview -->
+    <div class="preview-container">
+      <div class="preview-bar">
+        <span class="preview-url" id="preview-url">—</span>
+        <div class="device-controls" id="device-controls">
+          <button class="device-btn active" data-w="auto" title="자동 (가용 너비)">자동</button>
+          <button class="device-btn" data-w="320" title="모바일 (320px)">
+            <svg width="11" height="13" viewBox="0 0 11 13" fill="none"><rect x="0.5" y="0.5" width="10" height="12" rx="1.5" stroke="currentColor"/><circle cx="5.5" cy="11" r="0.5" fill="currentColor"/></svg>
+            320
+          </button>
+          <button class="device-btn" data-w="768" title="태블릿 (768px)">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="0.5" y="0.5" width="12" height="12" rx="1.5" stroke="currentColor"/></svg>
+            768
+          </button>
+          <button class="device-btn" data-w="1024" title="노트북 (1024px)">
+            <svg width="15" height="13" viewBox="0 0 15 13" fill="none"><rect x="1.5" y="0.5" width="12" height="9" rx="1" stroke="currentColor"/><path d="M0 10h15v1H0z" fill="currentColor"/></svg>
+            1024
+          </button>
+          <button class="device-btn" data-w="1440" title="데스크탑 (1440px)">1440</button>
+        </div>
+        <div class="zoom-controls">
+          <button class="icon-btn" id="zoom-out" title="축소">−</button>
+          <span class="zoom-val" id="zoom-val">100%</span>
+          <button class="icon-btn" id="zoom-in" title="확대">+</button>
+          <button class="icon-btn" id="zoom-reset" title="초기화">↺</button>
+        </div>
+      </div>
+
+      <div class="preview-frame" id="preview-frame">
+        <div class="device-frame" id="device-frame">
+          <webview
+            id="webview"
+            src="about:blank"
+            style="width:100%; height:100%; border:none;"
+          ></webview>
+          <div class="device-size-label" id="device-size-label"></div>
+        </div>
+        <div class="preview-empty" id="preview-empty">
+          <div class="preview-empty-icon">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <rect x="6" y="10" width="36" height="28" rx="3" stroke="#30363d" stroke-width="2"/>
+              <path d="M6 16h36" stroke="#30363d" stroke-width="2"/>
+              <circle cx="11" cy="13" r="1.5" fill="#f85149"/>
+              <circle cx="16" cy="13" r="1.5" fill="#e3b341"/>
+              <circle cx="21" cy="13" r="1.5" fill="#3fb950"/>
+              <rect x="12" y="22" width="24" height="2" rx="1" fill="#21262d"/>
+              <rect x="12" y="27" width="18" height="2" rx="1" fill="#21262d"/>
+              <rect x="12" y="32" width="20" height="2" rx="1" fill="#21262d"/>
+            </svg>
+          </div>
+          <p>HTML 파일을 열면<br>여기에 미리보기가 표시됩니다</p>
+          <button class="ghost-btn" id="btn-open-file-3">파일 열기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Properties panel -->
+    <aside class="panel panel-props" id="props-panel">
+      <div class="panel-header">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 01-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 01.872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 012.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 012.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 01.872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 01-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 01-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 110-5.86 2.929 2.929 0 010 5.858z"/>
+        </svg>
+        속성
+        <span class="el-tag-chip" id="el-tag-chip" style="display:none"></span>
+      </div>
+
+      <div class="no-sel" id="no-sel">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <path d="M8 8l4 12 3-5 5 5 2-2-5-5 5-3L8 8z" stroke="#30363d" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        <p>요소를 클릭하면<br>속성이 표시됩니다</p>
+      </div>
+
+      <div class="props-content" id="props-content" style="display:none">
+
+        <!-- Element info -->
+        <div class="prop-section">
+          <div class="prop-section-title">요소 정보</div>
+          <div class="el-info-row">
+            <span class="el-info-tag" id="info-tag">div</span>
+            <span class="el-info-id" id="info-id"></span>
+          </div>
+          <div class="el-info-selector" id="info-selector"></div>
+        </div>
+
+        <!-- Colors -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-colors">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            색상
+          </div>
+          <div class="prop-section-body" id="sec-colors">
+            <div class="prop-row">
+              <label>텍스트</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-color" class="color-swatch">
+                <input type="text" id="p-color-hex" class="hex-input" placeholder="#000000" maxlength="9">
+              </div>
+            </div>
+            <div class="prop-row">
+              <label>배경</label>
+              <div class="color-ctrl">
+                <input type="color" id="p-bg" class="color-swatch">
+                <input type="text" id="p-bg-hex" class="hex-input" placeholder="transparent" maxlength="9">
+                <button class="clear-color-btn" id="p-bg-clear" title="배경 제거">✕</button>
+              </div>
+            </div>
+            <div class="prop-row">
+              <label>불투명도</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-opacity-range" min="0" max="1" step="0.01" class="prop-range">
+                <input type="number" id="p-opacity" class="num-input" min="0" max="1" step="0.01">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typography -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-typo">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            타이포그래피
+          </div>
+          <div class="prop-section-body" id="sec-typo">
+            <div class="prop-row">
+              <label>폰트</label>
+              <select id="p-font-family" class="prop-select">
+                <option value="">— 상속 —</option>
+                <optgroup label="고딕/산세리프">
+                  <option value="system-ui, -apple-system, sans-serif">시스템 기본</option>
+                  <option value="'Noto Sans KR', sans-serif">Noto Sans KR</option>
+                  <option value="'Malgun Gothic', '맑은 고딕', sans-serif">맑은 고딕</option>
+                  <option value="'Nanum Gothic', sans-serif">나눔고딕</option>
+                  <option value="Arial, sans-serif">Arial</option>
+                  <option value="'Helvetica Neue', Helvetica, sans-serif">Helvetica Neue</option>
+                </optgroup>
+                <optgroup label="명조/세리프">
+                  <option value="Georgia, serif">Georgia</option>
+                  <option value="'Times New Roman', serif">Times New Roman</option>
+                  <option value="'Nanum Myeongjo', serif">나눔명조</option>
+                </optgroup>
+                <optgroup label="고정폭">
+                  <option value="'Courier New', monospace">Courier New</option>
+                  <option value="'Fira Code', monospace">Fira Code</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="prop-row">
+              <label>크기</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-font-size-r" min="8" max="120" step="1" class="prop-range">
+                <input type="number" id="p-font-size" class="num-input" min="1" max="999">
+                <span class="unit">px</span>
+              </div>
+            </div>
+            <div class="prop-row">
+              <label>굵기</label>
+              <select id="p-font-weight" class="prop-select">
+                <option value="100">100 — Thin</option>
+                <option value="200">200 — ExtraLight</option>
+                <option value="300">300 — Light</option>
+                <option value="400">400 — Regular</option>
+                <option value="500">500 — Medium</option>
+                <option value="600">600 — SemiBold</option>
+                <option value="700">700 — Bold</option>
+                <option value="800">800 — ExtraBold</option>
+                <option value="900">900 — Black</option>
+              </select>
+            </div>
+            <div class="prop-row">
+              <label>줄 간격</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-line-h-r" min="0.5" max="4" step="0.05" class="prop-range">
+                <input type="number" id="p-line-h" class="num-input" min="0" max="10" step="0.05">
+              </div>
+            </div>
+            <div class="prop-row">
+              <label>자간</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-letter-r" min="-5" max="20" step="0.5" class="prop-range">
+                <input type="number" id="p-letter" class="num-input" step="0.1">
+                <span class="unit">px</span>
+              </div>
+            </div>
+            <div class="prop-row">
+              <label>정렬</label>
+              <div class="align-group">
+                <button class="align-btn" data-align="left" title="왼쪽 정렬">
+                  <svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="3" x2="13" y2="3" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="6" x2="9" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="12" x2="7" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>
+                </button>
+                <button class="align-btn" data-align="center" title="가운데 정렬">
+                  <svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="3" x2="13" y2="3" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="6" x2="11" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="12" x2="11" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>
+                </button>
+                <button class="align-btn" data-align="right" title="오른쪽 정렬">
+                  <svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="3" x2="13" y2="3" stroke="currentColor" stroke-width="1.5"/><line x1="5" y1="6" x2="13" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="7" y1="12" x2="13" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>
+                </button>
+                <button class="align-btn" data-align="justify" title="양쪽 맞춤">
+                  <svg width="14" height="14" viewBox="0 0 14 14"><line x1="1" y1="3" x2="13" y2="3" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="6" x2="13" y2="6" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="1" y1="12" x2="13" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spacing -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-spacing">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            간격 (Box Model)
+          </div>
+          <div class="prop-section-body" id="sec-spacing">
+            <div class="box-model">
+              <div class="bm-margin">
+                <span class="bm-label">MARGIN</span>
+                <input type="number" class="bm-input bm-top" id="bm-mt" placeholder="0">
+                <div class="bm-mid">
+                  <input type="number" class="bm-input bm-left" id="bm-ml" placeholder="0">
+                  <div class="bm-padding">
+                    <span class="bm-label bm-label-inner">PADDING</span>
+                    <input type="number" class="bm-input bm-top" id="bm-pt" placeholder="0">
+                    <div class="bm-mid">
+                      <input type="number" class="bm-input bm-left" id="bm-pl" placeholder="0">
+                      <div class="bm-content">요소</div>
+                      <input type="number" class="bm-input bm-right" id="bm-pr" placeholder="0">
+                    </div>
+                    <input type="number" class="bm-input bm-bot" id="bm-pb" placeholder="0">
+                  </div>
+                  <input type="number" class="bm-input bm-right" id="bm-mr" placeholder="0">
+                </div>
+                <input type="number" class="bm-input bm-bot" id="bm-mb" placeholder="0">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layout -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-layout">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            레이아웃
+          </div>
+          <div class="prop-section-body" id="sec-layout">
+            <div class="prop-row">
+              <label>표시</label>
+              <select id="p-display" class="prop-select">
+                <option value="">— 유지 —</option>
+                <option value="block">block</option>
+                <option value="inline">inline</option>
+                <option value="inline-block">inline-block</option>
+                <option value="flex">flex</option>
+                <option value="inline-flex">inline-flex</option>
+                <option value="grid">grid</option>
+                <option value="none">none (숨김)</option>
+              </select>
+            </div>
+            <div id="flex-opts" style="display:none">
+              <div class="prop-row">
+                <label>방향</label>
+                <select id="p-flex-dir" class="prop-select">
+                  <option value="row">row →</option>
+                  <option value="row-reverse">row-reverse ←</option>
+                  <option value="column">column ↓</option>
+                  <option value="column-reverse">column-reverse ↑</option>
+                </select>
+              </div>
+              <div class="prop-row">
+                <label>주축 정렬</label>
+                <select id="p-justify" class="prop-select">
+                  <option value="flex-start">flex-start</option>
+                  <option value="center">center</option>
+                  <option value="flex-end">flex-end</option>
+                  <option value="space-between">space-between</option>
+                  <option value="space-around">space-around</option>
+                  <option value="space-evenly">space-evenly</option>
+                </select>
+              </div>
+              <div class="prop-row">
+                <label>교차축</label>
+                <select id="p-align" class="prop-select">
+                  <option value="stretch">stretch</option>
+                  <option value="flex-start">flex-start</option>
+                  <option value="center">center</option>
+                  <option value="flex-end">flex-end</option>
+                  <option value="baseline">baseline</option>
+                </select>
+              </div>
+              <div class="prop-row">
+                <label>간격</label>
+                <div class="slider-ctrl">
+                  <input type="number" id="p-gap" class="num-input" min="0" placeholder="0">
+                  <span class="unit">px</span>
+                </div>
+              </div>
+            </div>
+            <div class="prop-row">
+              <label>너비</label>
+              <input type="text" id="p-width" class="prop-text-input" placeholder="auto">
+            </div>
+            <div class="prop-row">
+              <label>높이</label>
+              <input type="text" id="p-height" class="prop-text-input" placeholder="auto">
+            </div>
+            <div class="prop-row">
+              <label>테두리 반경</label>
+              <div class="slider-ctrl">
+                <input type="range" id="p-radius-r" min="0" max="100" step="1" class="prop-range">
+                <input type="number" id="p-radius" class="num-input" min="0">
+                <span class="unit">px</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HTML -->
+        <div class="prop-section collapsible-section">
+          <div class="prop-section-title toggle-trigger" data-target="sec-html">
+            <svg class="caret" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3l3 4 3-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            HTML 구조
+          </div>
+          <div class="prop-section-body" id="sec-html">
+            <textarea id="p-html" class="prop-textarea" rows="7" spellcheck="false"></textarea>
+            <button class="apply-btn" id="btn-apply-html">적용 (innerHTML 교체)</button>
+          </div>
+        </div>
+
+      </div><!-- /props-content -->
+    </aside>
+  </div><!-- /main-layout -->
+
+  <!-- ── Status bar ────────────────────────────────────────────────────────── -->
+  <div class="status-bar">
+    <span id="status-msg">준비</span>
+    <span class="status-right" id="status-sel"></span>
+  </div>
+
+  <!-- ── Export CSS modal ──────────────────────────────────────────────────── -->
+  <div class="modal-backdrop" id="export-modal" style="display:none" aria-modal="true" role="dialog">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>CSS 내보내기</h3>
+        <button class="modal-close" id="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">아래 CSS를 프로젝트의 stylesheet에 추가하세요.</p>
+        <textarea id="export-css-content" class="export-textarea" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="ghost-btn" id="btn-copy-css">클립보드 복사</button>
+        <button class="accent-btn" id="btn-save-css">파일로 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

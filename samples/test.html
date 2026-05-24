@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>렌더링 테스트</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; color: #fff; }
+    section {
+      padding: 40px 24px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+    section h2 { font-size: 28px; margin-bottom: 8px; }
+    section p { font-size: 14px; opacity: 0.85; }
+    .s1 { background: #ef4444; }   /* 빨강 */
+    .s2 { background: #3b82f6; }   /* 파랑 */
+    .s3 { background: #22c55e; }   /* 초록 */
+    .s4 { background: #eab308; color: #000; } /* 노랑 */
+    .s5 { background: #0f172a; }   /* 짙은 남색 */
+  </style>
+</head>
+<body>
+  <section class="s1"><h2>1. 빨강 섹션</h2><p>여기가 보이면 page body 첫 섹션 OK</p></section>
+  <section class="s2"><h2>2. 파랑 섹션</h2><p>여기가 보이면 두번째도 정상 렌더</p></section>
+  <section class="s3"><h2>3. 초록 섹션</h2><p>이것까지 보이면 세번째도 정상</p></section>
+  <section class="s4"><h2>4. 노랑 섹션</h2><p>스크롤이 필요한 영역</p></section>
+  <section class="s5"><h2>5. 남색 섹션</h2><p>마지막 — 여기까지 보이면 모든 섹션 렌더 OK</p></section>
+</body>
+</html>
