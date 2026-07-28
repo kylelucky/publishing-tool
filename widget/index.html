@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="매크로" />
+<meta name="theme-color" content="#0a0c11" />
+<meta name="color-scheme" content="dark" />
+<title>매크로 지표</title>
+<style>
+  :root {
+    --bg: #0a0c11;
+    --card: #141821;
+    --card-line: #232937;
+    --text: #f2f4f8;
+    --muted: #8b93a7;
+    --dim: #5c6479;
+    --up: #ff4d4f;
+    --down: #3b82f6;
+    --flat: #8b93a7;
+  }
+  /* 색상 관행 토글: 국제식(상승 초록 / 하락 빨강) */
+  body.intl-colors {
+    --up: #22c55e;
+    --down: #ff4d4f;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { padding: 14px 14px 32px; max-width: 720px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  header h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
+  header .status { font-size: 11px; color: var(--dim); margin-left: auto; }
+
+  .markets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 10px 0 16px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    border-radius: 999px;
+    padding: 4px 9px;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+  .chip.open .dot { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+  .chip.action { cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .chip.action:active { background: #1c2130; border-color: #2f3648; }
+
+  section { margin-bottom: 18px; }
+  h2 {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dim);
+    letter-spacing: 0.06em;
+    margin: 0 0 8px 2px;
+    text-transform: uppercase;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    border-radius: 14px;
+    padding: 10px 11px 9px;
+    position: relative;
+    overflow: hidden;
+    min-height: 78px;
+  }
+  .card .label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card .price {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    line-height: 1.15;
+  }
+  .card .change { font-size: 11.5px; font-weight: 500; margin-top: 2px; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .flat { color: var(--flat); }
+
+  .spark {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 62%;
+    height: 34px;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .card.stale { opacity: 0.55; }
+  .card.failed .price { color: var(--dim); font-size: 14px; font-weight: 500; }
+
+  .skeleton .price, .skeleton .change {
+    color: transparent;
+    background: linear-gradient(90deg, #1c2130 25%, #262c3c 50%, #1c2130 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    border-radius: 5px;
+    display: inline-block;
+    min-width: 62px;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  footer {
+    margin-top: 22px;
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.7;
+    text-align: center;
+  }
+  .banner {
+    display: none;
+    background: #2a1d1d;
+    border: 1px solid #4a2a2a;
+    color: #ffb4b4;
+    font-size: 11.5px;
+    line-height: 1.5;
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 14px;
+  }
+  .banner.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>매크로 지표</h1>
+    <span class="status" id="updated">불러오는 중…</span>
+  </header>
+
+  <div class="markets">
+    <span class="chip" id="chip-kr"><span class="dot"></span><span>KRX</span></span>
+    <span class="chip" id="chip-us"><span class="dot"></span><span>NYSE</span></span>
+    <span class="chip action" id="btn-colors"><span>색상 전환</span></span>
+    <span class="chip action" id="btn-refresh"><span>새로고침</span></span>
+  </div>
+
+  <div class="banner" id="banner"></div>
+
+  <div id="sections"></div>
+
+  <footer>
+    데이터: Yahoo Finance · 15~20분 지연될 수 있습니다<br />
+    지표는 참고용이며 투자 판단의 책임은 본인에게 있습니다
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ───────────────────────────────────────────────────────────
+  // 지표 정의
+  // ───────────────────────────────────────────────────────────
+  var GROUPS = [
+    {
+      title: "지수",
+      items: [
+        { symbol: "^GSPC", label: "S&P 500", type: "index" },
+        { symbol: "^IXIC", label: "나스닥", type: "index" },
+        { symbol: "^DJI", label: "다우", type: "index" },
+        { symbol: "^KS11", label: "코스피", type: "index" },
+        { symbol: "^KQ11", label: "코스닥", type: "index" },
+        { symbol: "^N225", label: "니케이", type: "index" },
+      ],
+    },
+    {
+      title: "선물 · 변동성",
+      items: [
+        { symbol: "ES=F", label: "S&P 선물", type: "index" },
+        { symbol: "NQ=F", label: "나스닥 선물", type: "index" },
+        { symbol: "^VIX", label: "VIX", type: "vol" },
+      ],
+    },
+    {
+      title: "금리",
+      items: [
+        { symbol: "^IRX", label: "미 13주", type: "rate" },
+        { symbol: "^FVX", label: "미 5년", type: "rate" },
+        { symbol: "^TNX", label: "미 10년", type: "rate" },
+        { symbol: "^TYX", label: "미 30년", type: "rate" },
+      ],
+    },
+    {
+      title: "환율",
+      items: [
+        { symbol: "DX-Y.NYB", label: "달러인덱스", type: "fx" },
+        { symbol: "KRW=X", label: "원/달러", type: "fx" },
+        { symbol: "JPY=X", label: "엔/달러", type: "fx" },
+        { symbol: "EURUSD=X", label: "유로/달러", type: "fx" },
+      ],
+    },
+    {
+      title: "원자재 · 기타",
+      items: [
+        { symbol: "GC=F", label: "금", type: "commodity" },
+        { symbol: "CL=F", label: "WTI", type: "commodity" },
+        { symbol: "HG=F", label: "구리", type: "commodity" },
+        { symbol: "BTC-USD", label: "비트코인", type: "commodity" },
+      ],
+    },
+  ];
+
+  var REFRESH_MS = 60 * 1000;
+  var CACHE_KEY = "macro-widget-cache-v1";
+  var COLOR_KEY = "macro-widget-colors";
+
+  // ───────────────────────────────────────────────────────────
+  // 데이터 가져오기
+  //
+  // Yahoo 는 브라우저에서 직접 부를 때 CORS 로 막힐 수 있어서,
+  // 직접 호출 → 공개 CORS 프록시 순으로 시도하고
+  // 성공한 경로를 기억해 다음 요청부터 바로 사용합니다.
+  // ───────────────────────────────────────────────────────────
+  var TRANSPORTS = [
+    { name: "direct", build: function (u) { return u; } },
+    { name: "allorigins", build: function (u) { return "https://api.allorigins.win/raw?url=" + encodeURIComponent(u); } },
+    { name: "corsproxy", build: function (u) { return "https://corsproxy.io/?url=" + encodeURIComponent(u); } },
+  ];
+  var preferredTransport = 0;
+
+  function chartUrl(symbol) {
+    return "https://query1.finance.yahoo.com/v8/finance/chart/" +
+      encodeURIComponent(symbol) + "?range=1d&interval=5m";
+  }
+
+  function fetchJson(url, timeoutMs) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, timeoutMs || 12000);
+    return fetch(url, { signal: controller.signal, cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  /** 선호 경로부터 순서대로 시도. 모두 실패하면 reject. */
+  function fetchWithFallback(symbol) {
+    var order = [];
+    for (var i = 0; i < TRANSPORTS.length; i++) {
+      order.push(TRANSPORTS[(preferredTransport + i) % TRANSPORTS.length]);
+    }
+
+    var chain = Promise.reject(new Error("no attempt yet"));
+    order.forEach(function (transport) {
+      chain = chain.catch(function () {
+        return fetchJson(transport.build(chartUrl(symbol))).then(function (json) {
+          preferredTransport = TRANSPORTS.indexOf(transport);
+          return json;
+        });
+      });
+    });
+    return chain;
+  }
+
+  /** Yahoo 응답 → { price, prev, series } */
+  function parseChart(json, item) {
+    var result = json && json.chart && json.chart.result && json.chart.result[0];
+    if (!result || !result.meta) throw new Error("형식이 다릅니다");
+
+    var meta = result.meta;
+    var price = firstNumber([meta.regularMarketPrice, meta.previousClose]);
+    var prev = firstNumber([meta.chartPreviousClose, meta.previousClose, price]);
+    if (price === null || prev === null) throw new Error("가격 없음");
+
+    var closes = [];
+    try {
+      var raw = result.indicators.quote[0].close || [];
+      for (var i = 0; i < raw.length; i++) {
+        if (typeof raw[i] === "number" && isFinite(raw[i])) closes.push(raw[i]);
+      }
+    } catch (e) { /* 시계열은 없어도 무방 */ }
+
+    return {
+      price: normalize(item, price),
+      prev: normalize(item, prev),
+      series: closes,
+    };
+  }
+
+  function firstNumber(list) {
+    for (var i = 0; i < list.length; i++) {
+      if (typeof list[i] === "number" && isFinite(list[i])) return list[i];
+    }
+    return null;
+  }
+
+  /** Yahoo 국채 심볼은 시기에 따라 4.25 또는 42.5 로 옵니다. */
+  function normalize(item, value) {
+    if (item.type === "rate" && value > 20) return value / 10;
+    return value;
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 포맷
+  // ───────────────────────────────────────────────────────────
+  function comma(text) {
+    var parts = text.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+
+  function formatPrice(item, price) {
+    if (item.type === "rate") return price.toFixed(2) + "%";
+    if (item.type === "fx") return comma(price.toFixed(price >= 100 ? 1 : 4));
+    return comma(price.toFixed(price >= 1000 ? 0 : 2));
+  }
+
+  /** 부호를 직접 붙여 +/− 글리프를 통일하고, 보합은 부호 없이 표기합니다. */
+  function signed(value, text) {
+    if (Math.abs(value) < 1e-9) return text;
+    return (value > 0 ? "+" : "−") + text;
+  }
+
+  function formatChange(item, price, prev) {
+    var diff = price - prev;
+    if (item.type === "rate") {
+      var bp = diff * 100;
+      return signed(bp, Math.abs(bp).toFixed(1)) + "bp";
+    }
+    if (!prev) return "–";
+
+    var abs = Math.abs(diff);
+    // 자리수는 변동폭이 아니라 지표의 가격 단위에 맞춥니다.
+    // (유로/달러처럼 1 근처에서 움직이는 지표는 4자리라야 변동이 보입니다)
+    var decimals = abs >= 1000 ? 0 : abs >= 10 ? 1 : price < 10 ? 4 : 2;
+    var pct = (diff / prev) * 100;
+
+    return signed(diff, comma(abs.toFixed(decimals))) +
+      " (" + signed(pct, Math.abs(pct).toFixed(2)) + "%)";
+  }
+
+  function directionClass(diff) {
+    if (Math.abs(diff) < 1e-9) return "flat";
+    return diff > 0 ? "up" : "down";
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 스파크라인
+  // ───────────────────────────────────────────────────────────
+  function sparkline(series, cssClass) {
+    if (!series || series.length < 3) return "";
+    var width = 100, height = 34, pad = 2;
+    var min = Math.min.apply(null, series);
+    var max = Math.max.apply(null, series);
+    var span = max - min || 1;
+
+    var points = series.map(function (v, i) {
+      var x = (i / (series.length - 1)) * width;
+      var y = pad + (1 - (v - min) / span) * (height - pad * 2);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).join(" ");
+
+    var stroke = cssClass === "up" ? "var(--up)" : cssClass === "down" ? "var(--down)" : "var(--flat)";
+    return '<svg class="spark" viewBox="0 0 ' + width + " " + height +
+      '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<polyline points="' + points + '" fill="none" stroke="' + stroke +
+      '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 렌더링
+  // ───────────────────────────────────────────────────────────
+  var sectionsEl = document.getElementById("sections");
+  var updatedEl = document.getElementById("updated");
+  var bannerEl = document.getElementById("banner");
+  var cardIndex = {};
+
+  function buildSkeleton() {
+    var html = GROUPS.map(function (group) {
+      var cards = group.items.map(function (item) {
+        return '<div class="card skeleton" data-symbol="' + item.symbol + '">' +
+          '<div class="label">' + item.label + "</div>" +
+          '<div class="price">0000</div>' +
+          '<div class="change">000</div>' +
+          "</div>";
+      }).join("");
+      return "<section><h2>" + group.title + '</h2><div class="grid">' + cards + "</div></section>";
+    }).join("");
+
+    sectionsEl.innerHTML = html;
+    GROUPS.forEach(function (group) {
+      group.items.forEach(function (item) {
+        cardIndex[item.symbol] = sectionsEl.querySelector('[data-symbol="' + cssEscape(item.symbol) + '"]');
+      });
+    });
+  }
+
+  /** querySelector 안전 처리 (^, =, . 등이 심볼에 들어갑니다) */
+  function cssEscape(value) {
+    return value.replace(/["\\]/g, "\\$&");
+  }
+
+  function renderCard(item, data, opts) {
+    var card = cardIndex[item.symbol];
+    if (!card) return;
+    opts = opts || {};
+
+    if (!data) {
+      card.className = "card failed";
+      card.innerHTML = '<div class="label">' + item.label + "</div>" +
+        '<div class="price">–</div><div class="change flat">불러오기 실패</div>';
+      return;
+    }
+
+    var diff = data.price - data.prev;
+    var dir = directionClass(diff);
+    card.className = "card" + (opts.stale ? " stale" : "");
+    card.innerHTML =
+      sparkline(data.series, dir) +
+      '<div class="label">' + item.label + "</div>" +
+      '<div class="price">' + formatPrice(item, data.price) + "</div>" +
+      '<div class="change ' + dir + '">' + formatChange(item, data.price, data.prev) + "</div>";
+  }
+
+  function allItems() {
+    return GROUPS.reduce(function (acc, g) { return acc.concat(g.items); }, []);
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 캐시 (오프라인/실패 시 마지막 값 표시)
+  // ───────────────────────────────────────────────────────────
+  function loadCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || null; }
+    catch (e) { return null; }
+  }
+
+  function saveCache(payload) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); }
+    catch (e) { /* 용량 초과 등은 무시 */ }
+  }
+
+  function showCache() {
+    var cache = loadCache();
+    if (!cache || !cache.data) return false;
+    allItems().forEach(function (item) {
+      if (cache.data[item.symbol]) renderCard(item, cache.data[item.symbol], { stale: true });
+    });
+    updatedEl.textContent = "저장된 값 · " + clock(new Date(cache.at));
+    return true;
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 시장 상태
+  // ───────────────────────────────────────────────────────────
+  function zoneParts(timeZone) {
+    var fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: timeZone, hour: "2-digit", minute: "2-digit",
+      weekday: "short", hour12: false,
+    });
+    var parts = {};
+    fmt.formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+    return {
+      minutes: parseInt(parts.hour, 10) * 60 + parseInt(parts.minute, 10),
+      weekday: parts.weekday,
+    };
+  }
+
+  function isOpen(timeZone, openMin, closeMin) {
+    var t = zoneParts(timeZone);
+    if (t.weekday === "Sat" || t.weekday === "Sun") return false;
+    return t.minutes >= openMin && t.minutes < closeMin;
+  }
+
+  function updateMarketChips() {
+    // 공휴일은 반영하지 않습니다 (정규장 시간 기준)
+    var kr = isOpen("Asia/Seoul", 9 * 60, 15 * 60 + 30);
+    var us = isOpen("America/New_York", 9 * 60 + 30, 16 * 60);
+    document.getElementById("chip-kr").classList.toggle("open", kr);
+    document.getElementById("chip-us").classList.toggle("open", us);
+  }
+
+  function clock(date) {
+    return new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false,
+    }).format(date);
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 갱신 루프
+  // ───────────────────────────────────────────────────────────
+  var refreshing = false;
+
+  function refresh() {
+    if (refreshing) return Promise.resolve();
+    refreshing = true;
+    updateMarketChips();
+
+    var items = allItems();
+    var collected = {};
+    var failures = 0;
+
+    return Promise.all(items.map(function (item) {
+      return fetchWithFallback(item.symbol)
+        .then(function (json) {
+          var data = parseChart(json, item);
+          collected[item.symbol] = data;
+          renderCard(item, data);
+        })
+        .catch(function () {
+          failures++;
+          var cache = loadCache();
+          var last = cache && cache.data ? cache.data[item.symbol] : null;
+          renderCard(item, last, { stale: true });
+        });
+    })).then(function () {
+      refreshing = false;
+      var ok = items.length - failures;
+
+      if (ok > 0) {
+        var cache = loadCache();
+        var merged = (cache && cache.data) || {};
+        Object.keys(collected).forEach(function (k) { merged[k] = collected[k]; });
+        saveCache({ at: Date.now(), data: merged });
+        updatedEl.textContent = clock(new Date()) + " 기준";
+      }
+
+      if (failures === items.length) {
+        showBanner("데이터를 불러오지 못했습니다. 네트워크를 확인하거나 잠시 후 다시 시도해 주세요.");
+      } else if (failures > 0) {
+        showBanner(failures + "개 지표를 불러오지 못해 마지막 값을 표시합니다.");
+      } else {
+        hideBanner();
+      }
+    });
+  }
+
+  function showBanner(text) {
+    bannerEl.textContent = text;
+    bannerEl.classList.add("show");
+  }
+
+  function hideBanner() {
+    bannerEl.classList.remove("show");
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 초기화
+  // ───────────────────────────────────────────────────────────
+  if (localStorage.getItem(COLOR_KEY) === "intl") document.body.classList.add("intl-colors");
+
+  document.getElementById("btn-colors").addEventListener("click", function () {
+    var intl = document.body.classList.toggle("intl-colors");
+    localStorage.setItem(COLOR_KEY, intl ? "intl" : "kr");
+  });
+
+  document.getElementById("btn-refresh").addEventListener("click", function () { refresh(); });
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) refresh();
+  });
+
+  buildSkeleton();
+  showCache();
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+  setInterval(updateMarketChips, 30 * 1000);
+})();
+</script>
+</body>
+</html>
